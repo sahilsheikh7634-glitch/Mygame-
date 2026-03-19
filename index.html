@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dhanbad Open World Game</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+
+<script>
+// Canvas setup
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+// ---------- SERVER & LOCAL ASSETS ----------
+const renderServerURL = 'https://dhanbad-server.onrender.com/';
+const localAssetsURL = 'assets/';
+
+// Asset list
+const assets = {
+    player: { server: renderServerURL + 'player.png', local: localAssetsURL + 'player.png' },
+    map: { server: renderServerURL + 'map.png', local: localAssetsURL + 'map.png' },
+    sky: { server: renderServerURL + 'skybox.jpg', local: localAssetsURL + 'skybox.jpg' }
+};
+
+// Load images with fallback
+function loadImage(srcServer, srcLocal) {
+    return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => {
+            console.warn('Server asset failed, loading local fallback:', srcLocal);
+            const fallback = new Image();
+            fallback.onload = () => resolve(fallback);
+            fallback.src = srcLocal;
+        };
+        img.src = srcServer;
+    });
+}
+
+// Player object
+const player = {
+    x: canvas.width/2,
+    y: canvas.height/2,
+    width: 50,
+    height: 50,
+    speed: 5
+};
+
+// Key input handling
+const keys = {};
+window.addEventListener('keydown', e => keys[e.key] = true);
+window.addEventListener('keyup', e => keys[e.key] = false);
+
+// Main game function
+async function startGame() {
+    const playerImg = await loadImage(assets.player.server, assets.player.local);
+    const mapImg = await loadImage(assets.map.server, assets.map.local);
+    const skyImg = await loadImage(assets.sky.server, assets.sky.local);
+
+    function update() {
+        if(keys['ArrowUp']) player.y -= player.speed;
+        if(keys['ArrowDown']) player.y += player.speed;
+        if(keys['ArrowLeft']) player.x -= player.speed;
+        if(keys['ArrowRight']) player.x += player.speed;
+
+        if(player.x < 0) player.x = 0;
+        if(player.y < 0) player.y = 0;
+        if(player.x + player.width > canvas.width) player.x = canvas.width - player.width;
+        if(player.y + player.height > canvas.height) player.y = canvas.height - player.height;
+    }
+
+    function draw() {
+        ctx.drawImage(skyImg, 0, 0, canvas.width, canvas.height);
+        ctx.globalAlpha = 0.5;
+        ctx.drawImage(mapImg, 0, 0, canvas.width, canvas.height);
+        ctx.globalAlpha = 1;
+        ctx.drawImage(playerImg, player.x, player.y, player.width, player.height);
+    }
+
+    function gameLoop() {
+        update();
+        draw();
+        requestAnimationFrame(gameLoop);
+    }
+
+    gameLoop();
+}
+
+// Start the game
+startGame();
+</script>
+
+</body>
+</html>
